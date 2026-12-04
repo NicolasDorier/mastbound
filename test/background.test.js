@@ -20,7 +20,7 @@ test("a rejected browser rule update preserves saved settings and old blocking r
         rules = structuredClone(value.addRules || []);
       }
     },
-    tabs: { async query() { return []; } },
+    tabs: { async query() { return []; }, onUpdated: event() },
     action: { async setBadgeText() {}, async setBadgeBackgroundColor() {}, async setTitle() {}, onClicked: event() },
     alarms: { async create() {}, async clear() {}, onAlarm: event() },
     runtime: {

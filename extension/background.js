@@ -8,6 +8,13 @@ const serialize = fn => {
 };
 const read = async () => validateState((await chrome.storage.local.get("state")).state || emptyState());
 
+async function redirectBlockedTab(tabId, url, policies) {
+  if (!isBlocked(url, policies)) return;
+  // Network rules do not see responses served by a site's service worker.
+  // Navigate directly to our page instead of reloading the cached web app.
+  await chrome.tabs.update(tabId, { url: chrome.runtime.getURL("blocked.html#") + url }).catch(() => {});
+}
+
 async function reconcile(state) {
   const now = new Date();
   if (state.session && state.session.endsAt <= +now) {
@@ -33,8 +40,8 @@ async function reconcile(state) {
     ? `Quiet Hours — ${policies.map(p => p.name).join(", ")}`
     : "Quiet Hours — ready when you are" });
 
-  // Check after rule replacement: catch existing open sites and restore pages
-  // whose restrictions have ended. Never navigate arbitrary non-web protocols.
+  // Also enforce on existing tabs when rules haven't changed: cached web apps
+  // can bypass network rules. Preserve offline caches and service workers.
   const prefix = chrome.runtime.getURL("blocked.html#");
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
@@ -44,8 +51,8 @@ async function reconcile(state) {
       if (/^https?:\/\//.test(original) && !isBlocked(original, policies)) {
         await chrome.tabs.update(tab.id, { url: original }).catch(() => {});
       }
-    } else if (changed && isBlocked(current, policies)) {
-      await chrome.tabs.reload(tab.id).catch(() => {});
+    } else {
+      await redirectBlockedTab(tab.id, current, policies);
     }
   }
   return { state, active: policies, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
@@ -101,5 +108,18 @@ chrome.runtime.onInstalled.addListener(details => {
   if (details.reason === "install") chrome.runtime.openOptionsPage();
 });
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (!change.url && change.status !== "complete") return;
+  const url = change.url || tab.pendingUrl || tab.url || "";
+  if (!/^https?:\/\//.test(url)) return;
+  serialize(async () => {
+    // Re-read the tab after queued configuration updates. Don't redirect a
+    // stale URL if the user has since navigated to an allowed site.
+    const current = await chrome.tabs.get(tabId).catch(() => null);
+    if (!current) return;
+    const currentUrl = current.pendingUrl || current.url || "";
+    await redirectBlockedTab(tabId, currentUrl, activePolicies(await read()));
+  }).catch(() => {});
+});
 // Also reconcile whenever Chromium starts a fresh service-worker instance.
 refresh().catch(() => {});

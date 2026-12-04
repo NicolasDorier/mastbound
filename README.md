@@ -26,8 +26,8 @@ After updating the checkout, click **Reload** on the extension card.
   exceptions cannot bypass another session's restrictions.
 - Offers locked sessions that prevent settings changes, imports, new timers
   and stopping a timer while any locked session is active.
-- Redirects blocked pages to a bundled local page, reloads already-open blocked
-  sites when rules change, and restores blocked tabs once allowed again.
+- Redirects blocked pages to a bundled local page, catches already-open blocked
+  sites and service-worker-served navigations, and restores tabs once allowed.
 - Exports/imports configuration as JSON. Backups omit running timers; imports
   preserve an existing timer. Store backups somewhere safe if you need them.
 
@@ -52,16 +52,18 @@ clock times move forward; repeated times use the earlier occurrence).
 
 Only HTTP/HTTPS page navigation is filtered. Embedded frames are blocked without
 showing the full blocking page. This does not filter individual scripts, images,
-background fetches, native apps, or existing network connections. Already-open
-blocked tabs are reloaded, but site service workers and offline caches are not
-deleted. Domains are the unit of blocking, not URL paths; ports and wildcard
+background fetches, native apps, or existing network connections. Service-worker
+responses can bypass network rules, so tab navigation events and periodic checks
+also redirect blocked top-level pages directly. Cached content can appear briefly
+before that redirect. Site service workers and offline caches are not deleted.
+Domains are the unit of blocking, not URL paths; ports and wildcard
 syntax aren't accepted. IPv4 works; IPv6 literals aren't supported.
 
 ## Permissions and privacy
 
 - **Site access:** matches destinations and redirects blocked navigations.
 - **Declarative Net Request:** installs browser-enforced rules.
-- **Tabs:** checks/reloads blocked tabs and restores their original URLs.
+- **Tabs:** redirects blocked tabs and restores their original URLs.
 - **Storage:** persists configuration locally.
 - **Alarms:** wakes the worker to evaluate schedules and session endings.
 

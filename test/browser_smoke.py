@@ -5,12 +5,25 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Error
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
+        if self.path == "/worker.js":
+            self.send_header("Content-Type", "application/javascript")
+            self.end_headers()
+            self.wfile.write(b"""
+              self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+              self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+              self.addEventListener('fetch', event => {
+                if (event.request.mode === 'navigate') event.respondWith(
+                  new Response('<title>Offline cached site</title><h1>Served by a service worker</h1>',
+                    {headers: {'Content-Type': 'text/html'}}));
+              });
+            """)
+            return
         self.send_header("Content-Type", "text/html")
         self.end_headers()
         self.wfile.write(b"<title>Local test site</title><h1>Local test site</h1>")
@@ -77,6 +90,17 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     list_id = state["blocklists"][0]["id"]
     tab = context.new_page()
     tab.goto(url)
+    # Model an installed web app such as X: navigation is answered by a service
+    # worker instead of going to the network, bypassing network-only rules.
+    tab.evaluate("""async () => {
+      await navigator.serviceWorker.register('/worker.js');
+      await navigator.serviceWorker.ready;
+      const cache = await caches.open('quiet-hours-smoke');
+      await cache.put('/saved', new Response('Keep this offline data'));
+    }""")
+    tab.wait_for_function("Boolean(navigator.serviceWorker.controller)")
+    tab.reload()
+    assert tab.title() == "Offline cached site"
     options.get_by_role("button", name="Start focus", exact=True).click()
     tab.wait_for_url(f"chrome-extension://{extension_id}/blocked.html#**")
     assert tab.url.endswith("#" + url), tab.url
@@ -85,9 +109,29 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     tab.emulate_media(color_scheme="dark")
     assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert len(ok({"type": "status"})["active"]) == 1
+    # A NEW tab served by the same cached app must also be caught, even though
+    # no network request reaches declarativeNetRequest and the rules are unchanged.
+    cached_tab = context.new_page()
+    try:
+        cached_tab.goto(url, wait_until="commit")
+    except Error as error:
+        if "interrupted" not in str(error) and "ERR_ABORTED" not in str(error):
+            raise
+    cached_tab.wait_for_url(f"chrome-extension://{extension_id}/blocked.html#**")
     # End a timer and automatically restore the original tab, including its query.
     ok({"type": "stop"})
     tab.wait_for_url(url)
+    assert tab.title() == "Offline cached site"
+    assert tab.evaluate("""async () => {
+      const response = await (await caches.open('quiet-hours-smoke')).match('/saved');
+      return response && await response.text();
+    }""") == "Keep this offline data"
+    # Unregister only the synthetic worker so later cases use the plain server.
+    tab.evaluate("""async () => {
+      for (const registration of await navigator.serviceWorker.getRegistrations())
+        await registration.unregister();
+    }""")
+    tab.reload()
     assert tab.title() == "Local test site"
 
     # Block-all exceptions do not override another active session.
@@ -158,4 +202,4 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     assert not remote_requests, remote_requests
     context.close()
 server.shutdown()
-print("PASS: offline UI/fonts, light/dark/mobile layouts, keyboard import, redirects, restoration, schedules, overlapping exceptions, locks, restart persistence, expiry")
+print("PASS: offline UI/fonts, light/dark/mobile layouts, keyboard import, service-worker bypass protection, preserved offline data, redirects, restoration, schedules, overlapping exceptions, locks, restart persistence, expiry")
