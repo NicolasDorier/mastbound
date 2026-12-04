@@ -7,30 +7,33 @@
 </head>
 <body>
   <main>
-    <header><span class="eyebrow">YOUR TIME. YOUR MACHINE.</span><h1>Quiet Hours<span class="dot">.</span></h1>
-      <p>Make room for what matters. No accounts, no servers, no noise.</p></header>
+    <header><span class="badge">Local only</span><h1>Quiet Hours</h1>
+      <p>Manage your focus sessions, blocklists and weekly schedules.</p></header>
     <div id="message" role="status" aria-live="polite"></div>
-    <section class="status"><span class="eyebrow">RIGHT NOW</span>
+    <section class="status"><span id="session-badge" class="badge">Session status</span>
       <h2 id="status">Checking…</h2><p id="active-detail"></p>
       <small id="timezone"></small>
     </section>
-    <section><h2>A little focus, right now</h2>
-      <form id="timer-form" class="row">
-        <label>Blocklist<select id="timer-list" required></select></label>
-        <label>Minutes<input id="minutes" type="number" min="1" max="10080" value="25" required></label>
+    <section class="panel"><h2>Start a focus session</h2>
+      <form id="timer-form">
+        <div class="timer-fields">
+          <label>Blocklist<select id="timer-list" required></select></label>
+          <label>Duration (minutes)<input id="minutes" type="number" min="1" max="10080" value="25" required></label>
+        </div>
         <label class="check"><input id="timer-locked" type="checkbox"> Lock until finished</label>
-        <button type="submit">Start focus</button><button id="stop" type="button" class="secondary">Stop timer</button>
+        <div class="row"><button type="submit">Start focus</button><button id="stop" type="button" class="danger">Stop timer</button></div>
       </form>
     </section>
     <section><div class="section-heading"><h2>Your blocklists</h2><button id="new-list" class="secondary">+ New list</button></div>
       <div id="lists"></div>
     </section>
-    <section><div class="section-heading"><h2>A regular rhythm</h2><button id="new-schedule" class="secondary">+ Weekly schedule</button></div>
+    <section><div class="section-heading"><h2>Weekly schedules</h2><button id="new-schedule" class="secondary">+ Weekly schedule</button></div>
       <p class="hint">Schedules use this machine’s timezone. Overnight sessions belong to their starting weekday.</p>
       <div id="schedules"></div>
     </section>
     <div class="row actions"><button id="save">Save settings</button><button id="export" class="secondary">Export JSON</button>
-      <label class="file-button">Import JSON<input id="import" type="file" accept=".json,application/json"></label>
+      <button id="import-button" type="button" class="secondary">Import JSON</button>
+      <input id="import" type="file" accept=".json,application/json" hidden>
     </div>
     <footer>Everything stays in this browser profile. Locking prevents in-app changes, not disabling or uninstalling the extension.
       Enable “Allow in Incognito” in Brave’s extension settings if you want private windows covered.</footer>

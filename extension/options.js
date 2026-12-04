@@ -25,9 +25,14 @@ function input(label, type, value) {
   const wrapper = element("label", label);
   const field = document.createElement("input");
   field.type = type;
-  if (type === "checkbox") { field.checked = value; wrapper.className = "check"; }
-  else field.value = value;
-  wrapper.append(field);
+  if (type === "checkbox") {
+    field.checked = value;
+    wrapper.className = "check";
+    wrapper.prepend(field);
+  } else {
+    field.value = value;
+    wrapper.append(field);
+  }
   return [wrapper, field];
 }
 function markDirty() { dirty = true; notice("Unsaved changes"); }
@@ -43,7 +48,7 @@ function listSelect(value) {
   return select;
 }
 function removeButton(fn) {
-  const button = element("button", "Remove", "secondary");
+  const button = element("button", "Remove", "danger");
   button.type = "button";
   button.addEventListener("click", action(() => { collectDomains(); fn(); markDirty(); renderEditors(); }));
   return button;
@@ -123,13 +128,15 @@ function collectDomains() {
   }
 }
 function applyLock() {
-  for (const field of document.querySelectorAll("#lists input, #lists select, #lists textarea, #lists button, #schedules input, #schedules select, #schedules button, #timer-form input, #timer-form select, #timer-form button, #new-list, #new-schedule, #save, #import")) {
+  for (const field of document.querySelectorAll("#lists input, #lists select, #lists textarea, #lists button, #schedules input, #schedules select, #schedules button, #timer-form input, #timer-form select, #timer-form button, #new-list, #new-schedule, #save, #import, #import-button")) {
     field.disabled = locked;
   }
 }
 function updateStatus(result) {
   locked = result.active.some(p => p.locked);
-  $("#status").textContent = result.active.length ? "A little less noise." : "Your time is yours.";
+  $("#status").textContent = result.active.length ? "Focus session active" : "No active session";
+  $("#session-badge").textContent = locked ? "Locked" : result.active.length ? "Blocking enabled" : "Ready";
+  $("#session-badge").classList.toggle("active", result.active.length > 0);
   $("#active-detail").textContent = result.active.map(p =>
     `${p.name} · ${p.source === "timer" ? "timer" : "scheduled"} · until ${new Date(p.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${p.locked ? " · locked" : ""}`
   ).join(" / ") || "No active sessions. Start a timer or set a weekly schedule.";
@@ -183,6 +190,7 @@ $("#export").addEventListener("click", action(() => {
   const link = document.createElement("a"); link.href = url; link.download = "quiet-hours.json"; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }));
+$("#import-button").addEventListener("click", () => $("#import").click());
 $("#import").addEventListener("change", action(async event => {
   const file = event.target.files[0];
   event.target.value = "";

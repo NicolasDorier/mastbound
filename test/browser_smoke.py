@@ -34,9 +34,18 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     extension_id = worker.url.split("/")[2]
     options = context.new_page()
     errors = []
+    remote_requests = []
     options.on("pageerror", lambda error: errors.append(str(error)))
+    options.on("request", lambda request: remote_requests.append(request.url)
+               if request.url.startswith(("http://", "https://")) else None)
+    # Local UI assets, including fonts, must still work without connectivity.
+    context.set_offline(True)
     options.goto(f"chrome-extension://{extension_id}/options.html")
     options.wait_for_function("document.querySelector('#status').textContent !== 'Checking…'")
+    options.evaluate("document.fonts.ready")
+    assert options.evaluate("""() => [...document.fonts].some(font =>
+      font.family === 'Open Sans' && font.status === 'loaded')""")
+    context.set_offline(False)
 
     def request(message):
         return options.evaluate("message => chrome.runtime.sendMessage(message)", message)
@@ -52,6 +61,18 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     options.locator("#lists textarea").fill("localhost")
     options.get_by_role("button", name="Save settings", exact=True).click()
     options.get_by_role("status").filter(has_text="Settings saved.").wait_for()
+    # Check both palettes and narrow layouts with real controls/content present.
+    for theme in ("light", "dark"):
+        options.emulate_media(color_scheme=theme)
+        for width in (375, 1280):
+            options.set_viewport_size({"width": width, "height": 900})
+            assert options.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width)
+    options.emulate_media(color_scheme="light")
+    options.set_viewport_size({"width": 1280, "height": 900})
+    # Import is a keyboard-operable button, rather than an unfocusable file label.
+    options.get_by_role("button", name="Import JSON", exact=True).focus()
+    with options.expect_file_chooser():
+        options.keyboard.press("Enter")
     state = ok({"type": "status"})["state"]
     list_id = state["blocklists"][0]["id"]
     tab = context.new_page()
@@ -60,6 +81,9 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     tab.wait_for_url(f"chrome-extension://{extension_id}/blocked.html#**")
     assert tab.url.endswith("#" + url), tab.url
     assert tab.locator("#domain").inner_text() == "localhost"
+    tab.set_viewport_size({"width": 375, "height": 800})
+    tab.emulate_media(color_scheme="dark")
+    assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert len(ok({"type": "status"})["active"]) == 1
     # End a timer and automatically restore the original tab, including its query.
     ok({"type": "stop"})
@@ -105,6 +129,7 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
         assert not request(message)["ok"], message
     options.reload()
     options.wait_for_function("document.querySelector('#save').disabled")
+    assert options.get_by_role("button", name="Import JSON", exact=True).is_disabled()
     # Browser restart must preserve the running timer and dynamic blocking rules.
     context.close()
     context = p.chromium.launch_persistent_context(
@@ -130,6 +155,7 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     options.wait_for_function("!document.querySelector('#save').disabled")
     assert not ok({"type": "status"})["state"]["session"]
     assert not errors, errors
+    assert not remote_requests, remote_requests
     context.close()
 server.shutdown()
-print("PASS: UI, redirect URL, restoration, weekly schedules, overlapping exceptions, worker locks, restart persistence, alarm expiry")
+print("PASS: offline UI/fonts, light/dark/mobile layouts, keyboard import, redirects, restoration, schedules, overlapping exceptions, locks, restart persistence, expiry")

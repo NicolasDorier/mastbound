@@ -89,3 +89,17 @@ python test/browser_smoke.py
 `extension/core.js` contains pure validation, calendar and rule-generation logic.
 `extension/background.js` owns storage and serialized browser operations.
 `extension/options.js` and `extension/blocked.js` provide the two local pages.
+
+## Design
+
+The UI follows the [BTCPay Server Design System](https://github.com/btcpayserver/btcpayserver-design):
+Open Sans, its green primary actions, neutral light/dark surfaces, spacing,
+form controls and card styles. Quiet Hours retains its own name and branding.
+
+`extension/vendor/btcpay-tokens.css` adapts the needed tokens from upstream
+commit `7ab2b7179474a439c0166fa3ff9bbe8333069775` (MIT); the full Bootstrap
+bundle is not needed. `extension/style.css` implements the components.
+Open Sans Latin weights 400/600/700 are bundled from
+[`@fontsource/open-sans@5.2.7`](https://www.npmjs.com/package/@fontsource/open-sans/v/5.2.7)
+under the SIL Open Font License. Licenses are included alongside the assets.
+Fonts and styles load locally, including on the blocking page.
