@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiet Hours</title><link rel="stylesheet" href="style.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <main>
+    <header><span class="eyebrow">YOUR TIME. YOUR MACHINE.</span><h1>Quiet Hours<span class="dot">.</span></h1>
+      <p>Make room for what matters. No accounts, no servers, no noise.</p></header>
+    <div id="message" role="status" aria-live="polite"></div>
+    <section class="status"><span class="eyebrow">RIGHT NOW</span>
+      <h2 id="status">Checking…</h2><p id="active-detail"></p>
+      <small id="timezone"></small>
+    </section>
+    <section><h2>A little focus, right now</h2>
+      <form id="timer-form" class="row">
+        <label>Blocklist<select id="timer-list" required></select></label>
+        <label>Minutes<input id="minutes" type="number" min="1" max="10080" value="25" required></label>
+        <label class="check"><input id="timer-locked" type="checkbox"> Lock until finished</label>
+        <button type="submit">Start focus</button><button id="stop" type="button" class="secondary">Stop timer</button>
+      </form>
+    </section>
+    <section><div class="section-heading"><h2>Your blocklists</h2><button id="new-list" class="secondary">+ New list</button></div>
+      <div id="lists"></div>
+    </section>
+    <section><div class="section-heading"><h2>A regular rhythm</h2><button id="new-schedule" class="secondary">+ Weekly schedule</button></div>
+      <p class="hint">Schedules use this machine’s timezone. Overnight sessions belong to their starting weekday.</p>
+      <div id="schedules"></div>
+    </section>
+    <div class="row actions"><button id="save">Save settings</button><button id="export" class="secondary">Export JSON</button>
+      <label class="file-button">Import JSON<input id="import" type="file" accept=".json,application/json"></label>
+    </div>
+    <footer>Everything stays in this browser profile. Locking prevents in-app changes, not disabling or uninstalling the extension.
+      Enable “Allow in Incognito” in Brave’s extension settings if you want private windows covered.</footer>
+  </main>
+</body></html>

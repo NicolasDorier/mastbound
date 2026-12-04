@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Quiet Hours",
+  "description": "Your focus time, on your machine. Offline website blocking and weekly schedules.",
+  "version": "0.1.0",
+  "permissions": ["storage", "alarms", "declarativeNetRequest", "tabs"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Quiet Hours — manage focus time" },
+  "options_page": "options.html",
+  "web_accessible_resources": [{
+    "resources": ["blocked.html", "blocked.js", "style.css"],
+    "matches": ["http://*/*", "https://*/*"]
+  }],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; frame-ancestors 'none';"
+  }
+}
