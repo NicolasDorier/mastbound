@@ -72,6 +72,8 @@ syntax aren't accepted. IPv4 works; IPv6 literals aren't supported.
 
 ## Permissions and privacy
 
+Read the [Mastbound privacy policy](PRIVACY.md) for details on how the extension handles URLs, settings, and backups.
+
 - **Site access:** matches destinations and redirects blocked navigations.
 - **Declarative Net Request:** installs browser-enforced rules.
 - **Tabs:** redirects blocked tabs and restores their original URLs.
