@@ -2,38 +2,84 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Quiet Hours</title><link rel="stylesheet" href="style.css">
+  <title>Mastbound</title>
+  <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+  <link rel="stylesheet" href="style.css">
   <script type="module" src="options.js"></script>
 </head>
 <body>
   <main>
-    <header><span class="badge">Local only</span><h1>Quiet Hours</h1>
-      <p>Manage your focus sessions, blocklists and weekly schedules.</p></header>
+    <header>
+      <h1 class="brand"><img src="icons/logo.svg" width="48" height="48" alt="">Mastbound</h1>
+      <p>Hear the Sirens. Stay the course.</p>
+    </header>
+    <nav role="tablist" aria-label="Mastbound">
+      <button role="tab" id="focus-tab" aria-controls="focus" aria-selected="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m6 2 2-2m-8 8 3-4"/></svg>
+        Focus
+      </button>
+      <button role="tab" id="blocklists-tab" aria-controls="blocklists" aria-selected="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg>
+        Blocklists
+      </button>
+      <button role="tab" id="schedules-tab" aria-controls="weekly" aria-selected="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3"/></svg>
+        Schedules
+      </button>
+      <button role="tab" id="backups-tab" aria-controls="backups" aria-selected="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        Backups
+      </button>
+    </nav>
+    <p id="lock-notice" class="hint" hidden>Settings are locked until all locked sessions finish.</p>
     <div id="message" role="status" aria-live="polite"></div>
-    <section class="status"><span id="session-badge" class="badge">Session status</span>
-      <h2 id="status">Checking…</h2><p id="active-detail"></p>
-      <small id="timezone"></small>
-    </section>
-    <section class="panel"><h2>Start a focus session</h2>
-      <form id="timer-form">
-        <div class="timer-fields">
-          <label>Blocklist<select id="timer-list" required></select></label>
-          <label>Duration (minutes)<input id="minutes" type="number" min="1" max="10080" value="25" required></label>
+    <div role="tabpanel" id="focus" aria-labelledby="focus-tab">
+      <section class="panel">
+        <div class="section-heading">
+          <h2 id="status">Checking…</h2><span id="session-badge" class="badge">Session status</span>
         </div>
-        <label class="check"><input id="timer-locked" type="checkbox"> Lock until finished</label>
-        <div class="row"><button type="submit">Start focus</button><button id="stop" type="button" class="danger">Stop timer</button></div>
-      </form>
-    </section>
-    <section><div class="section-heading"><h2>Your blocklists</h2><button id="new-list" class="secondary">+ New list</button></div>
+        <p id="active-detail"></p>
+        <small id="timezone"></small>
+        <button id="stop" type="button" class="danger" hidden>Stop timer</button>
+      </section>
+      <section class="panel" id="setup" hidden>
+        <h2>Create your first blocklist</h2>
+        <p>Choose the sites you want to block during a timer or weekly schedule.</p>
+        <button id="first-list">Create blocklist</button>
+      </section>
+      <section class="panel" id="timer" hidden>
+        <h2>Start a focus session</h2>
+        <form id="timer-form">
+          <div class="timer-fields">
+            <label>Blocklist<select id="timer-list" required></select></label>
+            <label>Duration (minutes)<input id="minutes" type="number" min="1" max="10080" value="25" required></label>
+          </div>
+          <label class="check"><input id="timer-locked" class="btcpay-toggle" type="checkbox"> Lock until finished</label>
+          <div class="row"><button type="submit">Start focus</button></div>
+        </form>
+      </section>
+    </div>
+    <section role="tabpanel" id="blocklists" aria-labelledby="blocklists-tab" hidden>
+      <div class="section-heading"><h2>Your blocklists</h2><button id="new-list" class="secondary">+ New list</button></div>
       <div id="lists"></div>
     </section>
-    <section><div class="section-heading"><h2>Weekly schedules</h2><button id="new-schedule" class="secondary">+ Weekly schedule</button></div>
+    <section role="tabpanel" id="weekly" aria-labelledby="schedules-tab" hidden>
+      <div class="section-heading"><h2>Weekly schedules</h2><button id="new-schedule" class="secondary">+ Weekly schedule</button></div>
       <p class="hint">Schedules use this machine’s timezone. Overnight sessions belong to their starting weekday.</p>
       <div id="schedules"></div>
     </section>
-    <div class="row actions"><button id="save">Save settings</button><button id="export" class="secondary">Export JSON</button>
-      <button id="import-button" type="button" class="secondary">Import JSON</button>
-      <input id="import" type="file" accept=".json,application/json" hidden>
+    <section class="panel" role="tabpanel" id="backups" aria-labelledby="backups-tab" hidden>
+      <h2>Back up your settings</h2>
+      <p>Backups include blocklists and schedules. Importing replaces both and keeps your current timer running.</p>
+      <div class="row">
+        <button id="export">Export JSON</button>
+        <button id="import-button" type="button" class="secondary">Import JSON</button>
+        <input id="import" type="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+    <div id="actions" class="row" hidden>
+      Unsaved changes
+      <button id="save">Save settings</button>
     </div>
     <footer>Everything stays in this browser profile. Locking prevents in-app changes, not disabling or uninstalling the extension.
       Enable “Allow in Incognito” in Brave’s extension settings if you want private windows covered.</footer>

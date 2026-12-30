@@ -3,7 +3,7 @@ import { emptyState, validateState, activePolicies, buildRules, isBlocked } from
 let queue = Promise.resolve();
 const serialize = fn => {
   const result = queue.then(fn);
-  queue = result.catch(error => console.error("Quiet Hours:", error));
+  queue = result.catch(error => console.error("Mastbound:", error));
   return result;
 };
 const read = async () => validateState((await chrome.storage.local.get("state")).state || emptyState());
@@ -35,10 +35,10 @@ async function reconcile(state) {
   if (endsAt) await chrome.alarms.create("boundary", { when: endsAt });
   else await chrome.alarms.clear("boundary");
   await chrome.action.setBadgeText({ text: policies.length ? "ON" : "" });
-  await chrome.action.setBadgeBackgroundColor({ color: "#45644b" });
+  await chrome.action.setBadgeBackgroundColor({ color: "#292929" });
   await chrome.action.setTitle({ title: policies.length
-    ? `Quiet Hours — ${policies.map(p => p.name).join(", ")}`
-    : "Quiet Hours — ready when you are" });
+    ? `Mastbound — ${policies.map(p => p.name).join(", ")}`
+    : "Mastbound — manage focus time" });
 
   // Also enforce on existing tabs when rules haven't changed: cached web apps
   // can bypass network rules. Preserve offline caches and service workers.

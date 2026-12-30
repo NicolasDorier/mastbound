@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="title">
+  <title id="title">Mastbound — a sailor pulling the rope tight around himself and the mast</title>
+  <g stroke="#292929" stroke-width="4" stroke-linejoin="round">
+    <!-- Mast and pennant -->
+    <path fill="#51B13E" d="M59 6Q79 0 103 17Q89 15 71 22L59 22Z"/>
+    <rect fill="#C7E6C1" x="46" y="3" width="14" height="100" rx="3"/>
+    <!-- Tunic and raised arm -->
+    <path fill="#51B13E" d="M24 102V74Q24 52 46 52H61Q76 52 84 60L92 50L107 57L97 79Q91 90 81 85V102Z"/>
+    <!-- Headband, hair and face -->
+    <path fill="#51B13E" d="M36 33Q23 22 7 29L27 36Q16 37 12 49Q29 49 37 38Z"/>
+    <path fill="#292929" d="M35 48C22 26 38 14 53 14C69 14 79 28 73 44L63 50Z"/>
+    <path fill="#C7E6C1" d="M37 37H73V43C73 54 64 61 55 61C46 61 40 55 38 49C31 49 29 39 37 37Z"/>
+    <path fill="#51B13E" d="M31 28Q51 22 75 25L76 33Q53 31 32 37Z"/>
+  </g>
+  <g fill="none" stroke="#292929" stroke-linecap="round">
+    <path stroke-width="4.5" d="M48 42v3M65 41.5v3"/>
+    <path stroke-width="3" d="M54 52q5 2 9-2"/>
+  </g>
+  <!-- Rope turns and the free end -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <defs>
+      <path id="rope" d="M24 92Q52 92 81 86M24 81Q52 81 81 75M24 70C53 71 80 68 99 48Q112 31 120 48"/>
+    </defs>
+    <use href="#rope" stroke="#292929" stroke-width="12"/>
+    <use href="#rope" stroke="#CEDC21" stroke-width="7"/>
+  </g>
+  <g stroke="#292929" stroke-width="4" stroke-linejoin="round">
+    <path fill="#C7E6C1" d="M88 52L86 43Q86 38 91 38Q94 30 100 34L110 42Q114 45 110 51L103 59Q100 62 96 59Z"/>
+    <path fill="none" stroke-linecap="round" d="M91 38L98 44"/>
+    <path fill="#51B13E" d="M5 99Q64 106 123 89Q116 110 97 120H31Q14 115 5 99Z"/>
+  </g>
+</svg>

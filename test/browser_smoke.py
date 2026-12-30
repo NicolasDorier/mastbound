@@ -38,7 +38,7 @@ Thread(target=server.serve_forever, daemon=True).start()
 url = f"http://localhost:{server.server_port}/path?q=hello"
 allowed = f"http://127.0.0.1:{server.server_port}/"
 
-with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp/opencode") as profile:
+with sync_playwright() as p, TemporaryDirectory(prefix="mastbound-") as profile:
     context = p.chromium.launch_persistent_context(
         profile, executable_path="/usr/bin/chromium", headless=True,
         args=[f"--disable-extensions-except={extension}", f"--load-extension={extension}"],
@@ -58,6 +58,7 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     options.evaluate("document.fonts.ready")
     assert options.evaluate("""() => [...document.fonts].some(font =>
       font.family === 'Open Sans' && font.status === 'loaded')""")
+    options.locator("header img").evaluate("img => img.decode()")
     context.set_offline(False)
 
     def request(message):
@@ -69,9 +70,14 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
         return result
 
     # Exercise the UI, not just the worker protocol.
-    options.get_by_role("button", name="+ New list").click()
+    options.get_by_role("button", name="Create blocklist").click()
     options.locator("#lists input[type=text]").fill("Local focus")
     options.locator("#lists textarea").fill("localhost")
+    # Switching panels with the keyboard must preserve in-progress edits.
+    options.get_by_role("tab", name="Blocklists").press("ArrowRight")
+    assert options.get_by_role("tabpanel", name="Schedules").is_visible()
+    options.keyboard.press("ArrowLeft")
+    assert options.locator("#lists textarea").input_value() == "localhost"
     options.get_by_role("button", name="Save settings", exact=True).click()
     options.get_by_role("status").filter(has_text="Settings saved.").wait_for()
     # Check both palettes and narrow layouts with real controls/content present.
@@ -82,10 +88,12 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
             assert options.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width)
     options.emulate_media(color_scheme="light")
     options.set_viewport_size({"width": 1280, "height": 900})
+    options.get_by_role("tab", name="Backups").click()
     # Import is a keyboard-operable button, rather than an unfocusable file label.
     options.get_by_role("button", name="Import JSON", exact=True).focus()
     with options.expect_file_chooser():
         options.keyboard.press("Enter")
+    options.get_by_role("tab", name="Focus").click()
     state = ok({"type": "status"})["state"]
     list_id = state["blocklists"][0]["id"]
     tab = context.new_page()
@@ -95,7 +103,7 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     tab.evaluate("""async () => {
       await navigator.serviceWorker.register('/worker.js');
       await navigator.serviceWorker.ready;
-      const cache = await caches.open('quiet-hours-smoke');
+      const cache = await caches.open('mastbound-smoke');
       await cache.put('/saved', new Response('Keep this offline data'));
     }""")
     tab.wait_for_function("Boolean(navigator.serviceWorker.controller)")
@@ -105,6 +113,7 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     tab.wait_for_url(f"chrome-extension://{extension_id}/blocked.html#**")
     assert tab.url.endswith("#" + url), tab.url
     assert tab.locator("#domain").inner_text() == "localhost"
+    tab.locator("header img").evaluate("img => img.decode()")
     tab.set_viewport_size({"width": 375, "height": 800})
     tab.emulate_media(color_scheme="dark")
     assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -123,7 +132,7 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
     tab.wait_for_url(url)
     assert tab.title() == "Offline cached site"
     assert tab.evaluate("""async () => {
-      const response = await (await caches.open('quiet-hours-smoke')).match('/saved');
+      const response = await (await caches.open('mastbound-smoke')).match('/saved');
       return response && await response.text();
     }""") == "Keep this offline data"
     # Unregister only the synthetic worker so later cases use the plain server.
@@ -173,6 +182,8 @@ with sync_playwright() as p, TemporaryDirectory(prefix="quiet-hours-", dir="/tmp
         assert not request(message)["ok"], message
     options.reload()
     options.wait_for_function("document.querySelector('#save').disabled")
+    assert options.get_by_role("button", name="Stop timer").is_disabled()
+    options.get_by_role("tab", name="Backups").click()
     assert options.get_by_role("button", name="Import JSON", exact=True).is_disabled()
     # Browser restart must preserve the running timer and dynamic blocking rules.
     context.close()

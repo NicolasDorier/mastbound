@@ -13,7 +13,7 @@ async function refresh() {
     document.querySelector("#detail").textContent = result.ok
       ? result.active.map(p => `${p.name} · until ${new Date(p.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`).join(" / ")
       : result.error;
-  } catch { document.querySelector("#detail").textContent = "Open Quiet Hours to check your session."; }
+  } catch { document.querySelector("#detail").textContent = "Open Mastbound to check your session."; }
 }
 refresh();
 setInterval(refresh, 15000);

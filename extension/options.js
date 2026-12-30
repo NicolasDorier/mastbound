@@ -6,6 +6,32 @@ let dirty = false;
 let locked = false;
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function selectTab(tab) {
+  for (const button of tabs) {
+    const selected = button === tab;
+    button.setAttribute("aria-selected", String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
+  }
+  history.replaceState(null, "", `#${tab.id.replace(/-tab$/, "")}`);
+  notice("");
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", event => {
+    const next = {
+      ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      Home: 0, End: tabs.length - 1
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectTab(tabs[next]);
+    tabs[next].focus();
+  });
+});
+selectTab(tabs.find(tab => tab.id === `${location.hash.slice(1)}-tab`) || tabs[0]);
+
 function notice(text, error = false) {
   $("#message").textContent = text;
   $("#message").className = error ? "error" : "success";
@@ -35,7 +61,12 @@ function input(label, type, value) {
   }
   return [wrapper, field];
 }
-function markDirty() { dirty = true; notice("Unsaved changes"); }
+function setDirty(value) {
+  dirty = value;
+  $("#actions").hidden = !dirty;
+  notice("");
+}
+function markDirty() { setDirty(true); }
 function bind(field, fn) { field.addEventListener("input", () => { fn(); markDirty(); }); }
 function listSelect(value) {
   const select = document.createElement("select");
@@ -108,6 +139,7 @@ function renderEditors() {
     card.append(row, days);
     for (const [label, key] of [["Enabled", "enabled"], ["Lock while active", "locked"]]) {
       const [wrapper, field] = input(label, "checkbox", schedule[key]);
+      field.className = "btcpay-toggle";
       bind(field, () => { schedule[key] = field.checked; });
       card.append(wrapper);
     }
@@ -119,6 +151,8 @@ function renderEditors() {
   const nextValue = choices.value;
   $("#timer-list").replaceChildren(...choices.childNodes);
   $("#timer-list").value = nextValue || state.blocklists[0]?.id || "";
+  $("#setup").hidden = state.blocklists.length > 0;
+  $("#timer").hidden = !state.blocklists.length;
   applyLock();
 }
 function collectDomains() {
@@ -128,7 +162,8 @@ function collectDomains() {
   }
 }
 function applyLock() {
-  for (const field of document.querySelectorAll("#lists input, #lists select, #lists textarea, #lists button, #schedules input, #schedules select, #schedules button, #timer-form input, #timer-form select, #timer-form button, #new-list, #new-schedule, #save, #import, #import-button")) {
+  $("#lock-notice").hidden = !locked;
+  for (const field of document.querySelectorAll("[role=tabpanel] :is(input, select, textarea, button):not(#export), #save")) {
     field.disabled = locked;
   }
 }
@@ -139,8 +174,8 @@ function updateStatus(result) {
   $("#session-badge").classList.toggle("active", result.active.length > 0);
   $("#active-detail").textContent = result.active.map(p =>
     `${p.name} · ${p.source === "timer" ? "timer" : "scheduled"} · until ${new Date(p.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${p.locked ? " · locked" : ""}`
-  ).join(" / ") || "No active sessions. Start a timer or set a weekly schedule.";
-  $("#timezone").textContent = `Local timezone: ${result.timezone}${locked ? " · Settings locked until all locked sessions finish." : ""}`;
+  ).join(" / ") || "Start a timer or set a weekly schedule.";
+  $("#timezone").textContent = `Local timezone: ${result.timezone}`;
   $("#stop").hidden = !result.state.session;
   applyLock();
 }
@@ -148,7 +183,7 @@ async function save() {
   collectDomains();
   const result = await send({ type: "save", state });
   state = result.state;
-  dirty = false;
+  setDirty(false);
   updateStatus(result);
   renderEditors();
   notice("Settings saved.");
@@ -160,10 +195,16 @@ function action(fn) {
   };
 }
 $("#save").addEventListener("click", action(save));
-$("#new-list").addEventListener("click", action(() => {
+function addList() {
   collectDomains();
   state.blocklists.push({ id: crypto.randomUUID(), name: "New blocklist", mode: "domains", domains: [] });
   markDirty(); renderEditors();
+  $("#lists .card:last-child input").select();
+}
+$("#new-list").addEventListener("click", action(addList));
+$("#first-list").addEventListener("click", action(() => {
+  selectTab($("#blocklists-tab"));
+  addList();
 }));
 $("#new-schedule").addEventListener("click", action(() => {
   collectDomains();
@@ -175,7 +216,7 @@ $("#timer-form").addEventListener("submit", action(async () => {
   if (dirty) throw new Error("Save your settings before starting a timer.");
   const minutes = Number($("#minutes").value);
   const lock = $("#timer-locked").checked;
-  if (lock && !confirm(`Lock settings and this timer for ${minutes} minutes? You cannot stop it through Quiet Hours.`)) return;
+  if (lock && !confirm(`Lock settings and this timer for ${minutes} minutes? You cannot stop it through Mastbound.`)) return;
   const result = await send({ type: "start", listId: $("#timer-list").value, minutes, locked: lock });
   state = result.state; updateStatus(result); notice("Focus session started.");
 }));
@@ -187,7 +228,7 @@ $("#stop").addEventListener("click", action(async () => {
 $("#export").addEventListener("click", action(() => {
   if (dirty) throw new Error("Save settings before exporting.");
   const url = URL.createObjectURL(new Blob([JSON.stringify({ ...state, session: null }, null, 2)], { type: "application/json" }));
-  const link = document.createElement("a"); link.href = url; link.download = "quiet-hours.json"; link.click();
+  const link = document.createElement("a"); link.href = url; link.download = "mastbound.json"; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }));
 $("#import-button").addEventListener("click", () => $("#import").click());
@@ -198,7 +239,7 @@ $("#import").addEventListener("change", action(async event => {
   if (file.size > 1024 * 1024) throw new Error("Backup must be smaller than 1 MB.");
   if (!confirm("Replace saved blocklists and schedules? Your current timer will be preserved.")) return;
   const result = await send({ type: "import", state: JSON.parse(await file.text()) });
-  state = result.state; dirty = false; renderEditors(); updateStatus(result); notice("Settings imported.");
+  state = result.state; setDirty(false); renderEditors(); updateStatus(result); notice("Settings imported.");
 }));
 window.addEventListener("beforeunload", event => { if (dirty) { event.preventDefault(); event.returnValue = ""; } });
 await action(async () => {

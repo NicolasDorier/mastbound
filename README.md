@@ -1,17 +1,28 @@
-# Quiet Hours
+<p align="center">
+  <img src="extension/icons/logo.svg" width="128" height="128" alt="Mastbound logo">
+</p>
 
-A local-only website blocker for Brave and Chromium. No account, subscription,
-backend, telemetry, or runtime dependencies. An original implementation, not a
-copy of Freedom's code.
+# Mastbound
+
+**Hear the Sirens. Stay the course.** Block distracting websites in Brave and
+Chromium with a focus timer or weekly schedule. Everything runs locally,
+without an account, subscription, backend or telemetry.
+
+| Focus | Blocklists | Weekly schedules |
+| --- | --- | --- |
+| [![Focus timer and active session](docs/screenshots/focus.png)](docs/screenshots/focus.png) | [![Blocklist editor](docs/screenshots/blocklists.png)](docs/screenshots/blocklists.png) | [![Weekly schedule in dark mode](docs/screenshots/schedules.png)](docs/screenshots/schedules.png) |
 
 ## Install in Brave
 
+[Download and unzip Mastbound](https://github.com/NicolasDorier/mastbound/archive/refs/heads/main.zip)
+or clone this repository. Keep the unpacked folder in a permanent location.
+
 1. Open `brave://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this repository's `extension/` directory.
-3. Open Quiet Hours from the extensions menu. Create a blocklist, then save it.
-4. Start a focus timer or add a weekly schedule.
+3. Open Mastbound from the extensions menu. Click **Create blocklist**, enter
+   the sites you want to block, then click **Save settings**.
+4. Start a timer in **Focus** or set up a weekly routine in **Schedules**.
 
-Disable Freedom while trying Quiet Hours so the two extensions don't compete.
 To cover private windows, enable **Allow in Incognito** in the extension's details.
 After updating the checkout, click **Reload** on the extension card.
 
@@ -28,7 +39,7 @@ After updating the checkout, click **Reload** on the extension card.
   and stopping a timer while any locked session is active.
 - Redirects blocked pages to a bundled local page, catches already-open blocked
   sites and service-worker-served navigations, and restores tabs once allowed.
-- Exports/imports configuration as JSON. Backups omit running timers; imports
+- Exports/imports configuration as JSON in **Backups**. Backups omit running timers; imports
   preserve an existing timer. Store backups somewhere safe if you need them.
 
 Everything is stored in this browser profile's `chrome.storage.local`, not browser
@@ -96,11 +107,21 @@ python test/browser_smoke.py
 
 The UI follows the [BTCPay Server Design System](https://github.com/btcpayserver/btcpayserver-design):
 Open Sans, its green primary actions, neutral light/dark surfaces, spacing,
-form controls and card styles. Quiet Hours retains its own name and branding.
+form controls and card styles.
+
+`extension/icons/logo.svg` is the source for the bundled browser icons.
+To regenerate them with `rsvg-convert`:
+
+```sh
+for size in 16 32 48 128; do
+  rsvg-convert -w "$size" -o "extension/icons/icon-$size.png" extension/icons/logo.svg
+done
+```
 
 `extension/vendor/btcpay-tokens.css` adapts the needed tokens from upstream
 commit `7ab2b7179474a439c0166fa3ff9bbe8333069775` (MIT); the full Bootstrap
-bundle is not needed. `extension/style.css` implements the components.
+bundle is not needed. The toggle styles are in `extension/vendor/btcpay-toggle.css`.
+`extension/style.css` implements the other components.
 Open Sans Latin weights 400/600/700 are bundled from
 [`@fontsource/open-sans@5.2.7`](https://www.npmjs.com/package/@fontsource/open-sans/v/5.2.7)
 under the SIL Open Font License. Licenses are included alongside the assets.
