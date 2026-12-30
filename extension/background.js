@@ -8,6 +8,21 @@ const serialize = fn => {
 };
 const read = async () => validateState((await chrome.storage.local.get("state")).state || emptyState());
 
+let toolbarActive;
+async function updateToolbar(policies) {
+  const active = policies.length > 0;
+  if (toolbarActive !== active) {
+    // Clear the badge left by older versions and avoid reloading icons on every status check.
+    await chrome.action.setBadgeText({ text: "" });
+    const icon = active ? "icon" : "idle";
+    await chrome.action.setIcon({ path: { 16: `icons/${icon}-16.png`, 32: `icons/${icon}-32.png` } });
+    toolbarActive = active;
+  }
+  await chrome.action.setTitle({ title: active
+    ? `Mastbound — ${policies.map(p => p.name).join(", ")}`
+    : "Mastbound — manage focus time" });
+}
+
 async function redirectBlockedTab(tabId, url, policies) {
   if (!isBlocked(url, policies)) return;
   // Network rules do not see responses served by a site's service worker.
@@ -34,11 +49,7 @@ async function reconcile(state) {
   const endsAt = policies.length ? Math.min(...policies.map(p => p.endsAt)) : null;
   if (endsAt) await chrome.alarms.create("boundary", { when: endsAt });
   else await chrome.alarms.clear("boundary");
-  await chrome.action.setBadgeText({ text: policies.length ? "ON" : "" });
-  await chrome.action.setBadgeBackgroundColor({ color: "#292929" });
-  await chrome.action.setTitle({ title: policies.length
-    ? `Mastbound — ${policies.map(p => p.name).join(", ")}`
-    : "Mastbound — manage focus time" });
+  await updateToolbar(policies);
 
   // Also enforce on existing tabs when rules haven't changed: cached web apps
   // can bypass network rules. Preserve offline caches and service workers.

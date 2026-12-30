@@ -23,6 +23,8 @@ or clone this repository. Keep the unpacked folder in a permanent location.
    the sites you want to block, then click **Save settings**.
 4. Start a timer in **Focus** or set up a weekly routine in **Schedules**.
 
+The toolbar icon is in color while a timer or schedule is active and gray otherwise.
+
 To cover private windows, enable **Allow in Incognito** in the extension's details.
 After updating the checkout, click **Reload** on the extension card.
 
@@ -112,11 +114,14 @@ Open Sans, its green primary actions, neutral light/dark surfaces, spacing,
 form controls and card styles.
 
 `extension/icons/logo.svg` is the source for the bundled browser icons.
-To regenerate them with `rsvg-convert`:
+To regenerate them with `rsvg-convert` and ImageMagick:
 
 ```sh
 for size in 16 32 48 128; do
   rsvg-convert -w "$size" -o "extension/icons/icon-$size.png" extension/icons/logo.svg
+done
+for size in 16 32; do
+  magick "extension/icons/icon-$size.png" -colorspace Gray -colorspace sRGB -strip "PNG32:extension/icons/idle-$size.png"
 done
 ```
 
