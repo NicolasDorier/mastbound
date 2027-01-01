@@ -15,6 +15,10 @@ schedule. Mastbound runs locally, with no account, subscription, or tracking.
 
 ## Install
 
+[Install Mastbound from the Chrome Web Store](https://chromewebstore.google.com/detail/mastbound/dljbhhikbliaomldnljhjdbclgclhmkp).
+
+To install manually:
+
 1. [Download Mastbound](https://github.com/NicolasDorier/mastbound/archive/refs/heads/main.zip)
    and unzip it somewhere you can keep the folder.
 2. Open `brave://extensions` in Brave or `chrome://extensions` in Chromium.
